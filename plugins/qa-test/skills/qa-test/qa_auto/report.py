@@ -1071,7 +1071,9 @@ header.top .meta code { background:#e9ebef; padding:1px 6px; border-radius:3px; 
 .chip.t-red b { color:var(--red); font-size:17px; }
 .chip.t-org { border-color:#f5c9a6; background:#fff8f2; }
 .chip.t-org b { color:var(--org); }
-.chip.on b { color:#fff; }
+/* 눌린 상태는 색 있는 칩(t-red · t-org)의 연한 배경보다 뒤에 와야 한다. 앞에 두면 배경은 연한 색, 글자는 흰색이 돼 안 보인다 */
+.chip.on, .chip.t-red.on, .chip.t-org.on { background:#16191d; border-color:#16191d; color:#fff; }
+.chip.on b, .chip.t-red.on b, .chip.t-org.on b { color:#fff; }
 .total { margin-left:auto; font-size:12.5px; color:var(--sub); }
 .fltbar { font-size:12px; color:var(--sub); min-height:19px; padding-top:4px; }
 .fltbar button { background:none; border:0; color:#16191d; cursor:pointer;
