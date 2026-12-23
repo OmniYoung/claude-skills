@@ -785,9 +785,9 @@ def _dev_block(spec, results, held, md_name, log_name, log_text, run_meta=None):
 
 # ---------------------------------------------------------------- 요약 블록
 
-COV_ORDER = ("미반영", "미검증", "점검 필요", "불안정", "미확인", "일부 통과", "미실행", "통과", "제외")
+COV_ORDER = ("미반영", "미검증", "정책 미확인", "점검 필요", "불안정", "미확인", "일부 통과", "미실행", "통과", "제외")
 COV_RED = ("미반영",)
-COV_ORANGE = ("미검증", "점검 필요", "불안정")
+COV_ORANGE = ("미검증", "정책 미확인", "점검 필요", "불안정")
 
 
 def coverage_rows(spec, results):
@@ -804,7 +804,11 @@ def coverage_rows(spec, results):
     for q in reqs:
         cids = linked.get(q["id"], [])
         note = ""
-        if q.get("exclude"):
+        gap = str(q.get("policy_gap") or "").strip()
+        if gap and not cids:
+            # 제외 사유가 같이 있어도 못 본 정책이 "제외" 로 묻히지 않게 먼저 본다
+            st, note = "정책 미확인", gap
+        elif q.get("exclude") and not gap:
             st, note = "제외", q["exclude"]
         elif not cids:
             st, note = "미검증", "연결된 케이스 없음"
@@ -824,6 +828,9 @@ def coverage_rows(spec, results):
                 st, note = "일부 통과", "나머지 케이스는 승인 대기 · 조건 미충족 · 차단"
             else:
                 st, note = "미확인", "승인 대기 · 조건 미충족 · 차단"
+            if gap and st in ("통과", "일부 통과", "미확인", "미실행"):
+                # 정책이 안 걸린 상품으로만 통과한 것을 통과로 읽지 않게. 실패 · 점검 필요는 그대로 보인다
+                st, note = "정책 미확인", gap
         rows.append({"id": q["id"], "text": q.get("text", ""), "source": q.get("source", ""),
                      "cases": cids, "status": st, "note": note})
     return rows
@@ -912,6 +919,9 @@ def _todo_html(results, cov_rows, warnings, n_dev, aborted=False, run_meta=None)
     unver = sum(1 for x in cov_rows if x["status"] == "미검증")
     if unver:
         items.append('<a class="todo" href="#cov" onclick="openInfo(\'cov\')">미검증 요건 {}개</a>'.format(unver))
+    pol = sum(1 for x in cov_rows if x["status"] == "정책 미확인")
+    if pol:
+        items.append('<a class="todo" href="#cov" onclick="openInfo(\'cov\')">정책 미확인 {}개</a>'.format(pol))
     if _has_warn(warnings, W_SELECTOR_UPDATE):
         items.append('<a class="todo" href="#warn" onclick="openInfo(\'warn\')">셀렉터 갱신 요청</a>')
     if _has_warn(warnings, W_RESIDUE):

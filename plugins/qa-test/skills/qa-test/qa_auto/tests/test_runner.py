@@ -830,6 +830,40 @@ try:
 finally:
     shutil.rmtree(tmp2, ignore_errors=True)
 
+# -- 정책 미확인 ------------------------------------------------
+def cov(req, *statuses):
+    cs = [{"id": "C{}".format(i), "req": ["R"]} for i in range(len(statuses))]
+    rs = [{"id": c["id"], "status": s} for c, s in zip(cs, statuses) if s]
+    row = report.coverage_rows({"requirements": [dict({"id": "R"}, **req)], "cases": cs}, rs)[0]
+    return row["status"], row["note"]
+
+
+GAP = {"policy_gap": "걸린 계정 없음"}
+UNSEEN = ("정책 미확인", "걸린 계정 없음")
+t("정책 미확인: 케이스 없음", cov(GAP), UNSEEN)
+t("정책 미확인: 제외 사유보다 먼저", cov(dict(GAP, exclude="x")), UNSEEN)
+t("정책 미확인: 제외 사유와 케이스가 둘 다 있어도 먼저", (cov(dict(GAP, exclude="x"), "PASS"), cov(dict(GAP, exclude="x"), "FAIL")[0]),
+  (UNSEEN, "미반영"))
+t("정책 미확인: 통과해도 통과로 안 셈", cov(GAP, "PASS"), UNSEEN)
+t("정책 미확인: 일부 통과", cov(GAP, "PASS", "NA"), UNSEEN)
+t("정책 미확인: 조건 미충족", cov(GAP, "NA"), UNSEEN)
+t("정책 미확인: 미실행", cov(GAP, None), UNSEEN)
+t("정책 미확인이 실패를 가리지 않음", cov(GAP, "PASS", "FAIL")[0], "미반영")
+t("정책 미확인이 점검 필요를 가리지 않음", cov(GAP, "ERROR")[0], "점검 필요")
+t("정책 미확인이 불안정을 가리지 않음", cov(GAP, "FLAKY")[0], "불안정")
+t("policy_gap 빈 값은 없는 것과 같음", cov({"policy_gap": "  "}, "PASS")[0], "통과")
+t("policy_gap 없으면 예전과 같음", (cov({}, "PASS")[0], cov({})[0], cov({"exclude": "x"})),
+  ("통과", "미검증", ("제외", "x")))
+_pr = report.coverage_rows({"requirements": [dict({"id": "R"}, **GAP)], "cases": []}, [])
+t("할 일에 정책 미확인", "정책 미확인 1개" in report._todo_html([], _pr, [], 0), True)
+t("커버리지 표: 주황 + 사유", ("cov-orange" in report._coverage_html(_pr, False),
+                       "걸린 계정 없음" in report._coverage_html(_pr, False)), (True, True))
+
+# 양식은 공개 저장소에 올라간다. 채워진 채로 올라가면 여기서 걸린다
+_tpl = (Path(__file__).resolve().parents[1] / "policy_template.md").read_text(encoding="utf-8")
+_rows = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in _tpl.splitlines() if ln.startswith("| ")][1:]
+t("정책 양식은 비어 있음", (len(_rows) >= 5, [r[0] for r in _rows if any(r[1:])]), (True, []))
+
 
 if __name__ == "__main__":
     fails = [c for c in CASES if not c[1]]

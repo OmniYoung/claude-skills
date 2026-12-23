@@ -10,3 +10,6 @@ output/
 # 스킬 점검용 임시 산출물
 /smoke.pptx
 /smoke_png/
+
+# 서비스 정책 문서 (공개 저장소라 올리지 않는다. 빈 양식 policy_template.md 만 올림)
+*정책*.md
